@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ATM System</title>
+    <style>
+      body {
+        font-family: "Poppins", sans-serif;
+        text-align: center;
+        padding: 50px;
+        background: linear-gradient(135deg, #1e3c72, #2a5298);
+        color: #fff;
+      }
+      .container,
+      .atm,
+      .details-box,
+      .history-box,
+      .statement-box {
+        background: #f8f9fa;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.2);
+        display: inline-block;
+        color: #333;
+        margin: 20px;
+      }
+      .container {
+        width: 400px;
+      }
+      .atm {
+        width: 450px;
+      }
+      .details-box,
+      .history-box,
+      .statement-box {
+        width: 350px;
+        display: block;
+        margin: 20px auto;
+      }
+      button {
+        margin: 15px;
+        padding: 12px 25px;
+        font-size: 18px;
+        cursor: pointer;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        transition: 0.3s;
+      }
+      button:hover {
+        background-color: #0056b3;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Welcome Page -->
+    <div class="container" id="welcome">
+      <h1>Welcome to XYZ Bank ATM</h1>
+      <p>Secure & Convenient Banking</p>
+      <button onclick="showATM()">Proceed to ATM</button>
+    </div>
+
+    <!-- ATM Interface -->
+    <div class="atm hidden" id="atm-interface">
+      <h2>ATM Interface</h2>
+      <input type="password" id="pin" placeholder="Enter PIN" />
+      <button onclick="authenticate()">Enter</button>
+      <div id="atm-functions" class="hidden">
+        <input type="number" id="amount" placeholder="Enter amount" />
+        <br />
+        <button onclick="withdraw()">Withdraw</button>
+        <button onclick="checkBalance()">Check Balance</button>
+        <button onclick="showDetails()">View Details</button>
+        <button onclick="showStatement()">Bank Statement</button>
+        <p id="result"></p>
+      </div>
+    </div>
+
+    <!-- Account Details -->
+    <div class="details-box hidden" id="details">
+      <h3>Account Details</h3>
+      <p><strong>Account Holder:</strong> HUSNA JUMAN</p>
+      <p><strong>Account Number:</strong> 1234 5678 9012</p>
+      <p><strong>Account Type:</strong> Savings</p>
+      <p><strong>Branch:</strong> SBI Bank, Main Branch</p>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="history-box hidden" id="history">
+      <h3>Transaction History</h3>
+      <ul id="history-list"></ul>
+    </div>
+
+    <!-- Bank Statement -->
+    <div class="statement-box hidden" id="statement">
+      <h3>Bank Statement</h3>
+      <ul id="statement-list"></ul>
+    </div>
+
+    <script>
+      let balance = 50000;
+      let transactionHistory = [];
+      const correctPIN = "1234";
+
+      function showATM() {
+        document.getElementById("welcome").classList.add("hidden");
+        document.getElementById("atm-interface").classList.remove("hidden");
+      }
+
+      function authenticate() {
+        let enteredPIN = document.getElementById("pin").value;
+        if (enteredPIN === correctPIN) {
+          document.getElementById("atm-functions").classList.remove("hidden");
+          document.getElementById("pin").style.display = "none";
+          document.querySelector(
+            "button[onclick='authenticate()']"
+          ).style.display = "none";
+        } else {
+          alert("Incorrect PIN. Try again.");
+        }
+      }
+
+      function withdraw() {
+        let amount = parseInt(document.getElementById("amount").value);
+        let denominations = [2000, 500, 200, 100, 50, 20, 10];
+        let result = "";
+
+        if (amount <= 0 || isNaN(amount)) {
+          document.getElementById("result").innerText = "Invalid amount";
+          return;
+        }
+
+        if (amount > balance) {
+          document.getElementById("result").innerText = "Insufficient balance";
+          return;
+        }
+
+        let remainingAmount = amount;
+        let dispensedNotes = {};
+
+        for (let note of denominations) {
+          let count = Math.floor(remainingAmount / note);
+          if (count > 0) {
+            dispensedNotes[note] = count;
+            remainingAmount -= count * note;
+          }
+        }
+
+        if (remainingAmount > 0) {
+          document.getElementById("result").innerText =
+            "Cannot dispense exact amount";
+          return;
+        }
+
+        balance -= amount;
+        let timestamp = new Date().toLocaleString();
+        transactionHistory.push(`Withdrawn ₹${amount} on ${timestamp}`);
+
+        for (let note in dispensedNotes) {
+          result += `${dispensedNotes[note]} x ₹${note}\n`;
+        }
+
+        document.getElementById("result").innerText = result;
+      }
+
+      function checkBalance() {
+        document.getElementById(
+          "result"
+        ).innerText = `Current Balance: ₹${balance}`;
+      }
+
+      function showDetails() {
+        document.getElementById("details").classList.toggle("hidden");
+        document.getElementById("history").classList.toggle("hidden");
+      }
+
+      function showStatement() {
+        let statementList = document.getElementById("statement-list");
+        statementList.innerHTML = "";
+        transactionHistory.forEach((item) => {
+          let li = document.createElement("li");
+          li.innerText = item;
+          statementList.appendChild(li);
+        });
+        document.getElementById("statement").classList.toggle("hidden");
+      }
+    </script>
+  </body>
+</html>
