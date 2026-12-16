@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A simple browser-based ATM cash dispenser simulation." />
+  <title>ATM Cash Dispenser Simulation</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 32px 16px; background: linear-gradient(135deg, #1e3c72, #2a5298); color: #182235; }
+    main { width: min(100%, 620px); margin: 0 auto; }
+    .panel { background: #fff; border-radius: 16px; padding: 24px; margin: 16px 0; box-shadow: 0 8px 28px #10284b40; }
+    h1, h2, h3 { margin-top: 0; }
+    .muted { color: #5b6575; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    input { width: 100%; max-width: 280px; padding: 12px; border: 1px solid #b8c2d1; border-radius: 8px; font: inherit; }
+    button { border: 0; border-radius: 8px; padding: 11px 16px; background: #1769c2; color: #fff; font: inherit; cursor: pointer; }
+    button:hover { background: #10539b; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+    .secondary { background: #52657d; }
+    .hidden { display: none !important; }
+    #result { white-space: pre-line; line-height: 1.6; }
+    .message { min-height: 24px; font-weight: 600; }
+    ul { padding-left: 22px; }
+    li { margin: 8px 0; }
+    @media (max-width: 480px) { body { padding: 16px 10px; } .panel { padding: 18px; } .controls button { flex: 1 1 100%; } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="panel" id="welcome">
+    <h1>Welcome to Demo Bank ATM</h1>
+    <p class="muted">A simple educational ATM cash-dispenser simulation.</p>
+    <button id="proceed">Proceed to ATM</button>
+  </section>
+
+  <section class="panel hidden" id="atm-interface">
+    <h2>ATM Interface</h2>
+    <label for="pin">Demo PIN</label><br /><br />
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Enter demo PIN" />
+    <button id="authenticate">Enter</button>
+    <p class="muted">Demo PIN: <strong>1234</strong> (for demonstration only; not real authentication).</p>
+    <div id="atm-functions" class="hidden">
+      <hr />
+      <label for="amount">Withdrawal amount (₹)</label><br /><br />
+      <input id="amount" type="number" min="10" step="10" placeholder="Enter amount" />
+      <div class="controls">
+        <button id="withdraw">Withdraw</button>
+        <button id="check-balance" class="secondary">Check Balance</button>
+        <button id="toggle-details" class="secondary">View Account Details</button>
+        <button id="toggle-history" class="secondary">Transaction History</button>
+      </div>
+      <p id="result" class="message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="details">
+    <h3>Demo Account Details</h3>
+    <p><strong>Account Holder:</strong> Demo User</p>
+    <p><strong>Account Number:</strong> XXXX XXXX 0000</p>
+    <p><strong>Account Type:</strong> Savings (sample)</p>
+    <p><strong>Branch:</strong> Demo Branch</p>
+  </section>
+
+  <section class="panel hidden" id="history">
+    <h3>Transaction History</h3>
+    <ul id="history-list"><li>No transactions yet.</li></ul>
+  </section>
+</main>
+<script>
+  // Demo-only values. This application does not connect to a bank or backend.
+  let balance = 50000;
+  const transactionHistory = [];
+  const correctPIN = '1234';
+  const denominations = [2000, 500, 200, 100, 50, 20, 10];
+  const byId = (id) => document.getElementById(id);
+
+  byId('proceed').addEventListener('click', () => {
+    byId('welcome').classList.add('hidden');
+    byId('atm-interface').classList.remove('hidden');
+    byId('pin').focus();
+  });
+
+  byId('authenticate').addEventListener('click', authenticate);
+  byId('pin').addEventListener('keydown', (event) => { if (event.key === 'Enter') authenticate(); });
+  function authenticate() {
+    if (byId('pin').value === correctPIN) {
+      byId('atm-functions').classList.remove('hidden');
+      byId('pin').disabled = true;
+      byId('authenticate').disabled = true;
+      byId('result').textContent = 'Demo authentication successful.';
+    } else {
+      byId('result').textContent = 'Incorrect PIN. Please try again.';
+      byId('pin').select();
+    }
+  }
+
+  byId('withdraw').addEventListener('click', withdraw);
+  byId('amount').addEventListener('keydown', (event) => { if (event.key === 'Enter') withdraw(); });
+  function withdraw() {
+    const rawAmount = byId('amount').value.trim();
+    const amount = Number(rawAmount);
+    if (!rawAmount || !Number.isFinite(amount) || !Number.isInteger(amount) || amount <= 0) {
+      byId('result').textContent = 'Enter a valid positive whole-number amount.';
+      return;
+    }
+    if (amount % 10 !== 0) {
+      byId('result').textContent = 'Enter an amount in multiples of ₹10.';
+      return;
+    }
+    if (amount > balance) {
+      byId('result').textContent = 'Insufficient demo balance.';
+      return;
+    }
+
+    let remaining = amount;
+    const notes = [];
+    for (const denomination of denominations) {
+      const count = Math.floor(remaining / denomination);
+      if (count > 0) {
+        notes.push(`${count} × ₹${denomination}`);
+        remaining -= count * denomination;
+      }
+    }
+    if (remaining !== 0) {
+      byId('result').textContent = 'This amount cannot be dispensed with the available denominations.';
+      return;
+    }
+
+    balance -= amount;
+    const transaction = `Withdrawn ₹${amount.toLocaleString('en-IN')} — ${new Date().toLocaleString()}`;
+    transactionHistory.unshift(transaction);
+    byId('result').textContent = `Please collect your cash:\n${notes.join('\n')}\nRemaining balance: ₹${balance.toLocaleString('en-IN')}`;
+    byId('amount').value = '';
+    renderHistory();
+  }
+
+  byId('check-balance').addEventListener('click', () => {
+    byId('result').textContent = `Current demo balance: ₹${balance.toLocaleString('en-IN')}`;
+  });
+  byId('toggle-details').addEventListener('click', () => byId('details').classList.toggle('hidden'));
+  byId('toggle-history').addEventListener('click', () => byId('history').classList.toggle('hidden'));
+
+  function renderHistory() {
+    const list = byId('history-list');
+    list.replaceChildren();
+    if (transactionHistory.length === 0) {
+      const item = document.createElement('li');
+      item.textContent = 'No transactions yet.';
+      list.appendChild(item);
+      return;
+    }
+    transactionHistory.forEach((transaction) => {
+      const item = document.createElement('li');
+      item.textContent = transaction;
+      list.appendChild(item);
+    });
+  }
+</script>
+</body>
+</html>
